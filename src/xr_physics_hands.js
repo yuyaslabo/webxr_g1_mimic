@@ -26,9 +26,9 @@ export function orientationError(target,current){
 }
 export class XRPhysicsHands {
  constructor(model,data,mujoco,robotBodies){
-  Object.assign(this,{model,data,mujoco,enabled:true,kp:600,kd:35,maxForce:120,rotKp:6,rotKd:.10,maxTorque:1.5,timeoutMs:150,contact:false});
+  Object.assign(this,{model,data,mujoco,enabled:true,kp:1400,kd:35,maxForce:430,rotKp:6,rotKd:.10,maxTorque:1.5,timeoutMs:150,contact:false});
   // Keep settings independent of transient tracking and physics resets.
-  this.rotationOffset={left:{x:0,y:0,z:0},right:{x:0,y:0,z:0}};
+  this.rotationOffset={left:{x:60,y:0,z:90},right:{x:60,y:0,z:90}};
   this.robotBodies=new Set(robotBodies);this.hands={};this.warned=false;
   for(const [i,name] of SIDES.entries()){
    const id=(kind,n)=>mujoco.mj_name2id(model,mujoco.mjtObj[kind].value,n);
