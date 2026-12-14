@@ -1355,8 +1355,20 @@ function initGUI(){
  gg.add(grab,'peakForce').name('Peak grab (N)').listen().disable();
  const ct=gui.addFolder('XR Physical Hands');
  ct.add(xrHands,'enabled').name('Physical palm collision');
- ct.add(xrHands,'kp',0,1500,25);ct.add(xrHands,'kd',0,100,1);
- ct.add(xrHands,'maxForce',0,300,5);ct.add(xrHands,'contact').name('Robot contact').listen().disable();
+ ct.add(xrHands,'kp',0,2000,25).name('Position Kp');
+ ct.add(xrHands,'kd',0,100,1).name('Position Kd');
+ ct.add(xrHands,'maxForce',0,500,5).name('Max force (N)');
+ ct.add(xrHands,'rotKp',0,30,.5).name('Rotation Kp');
+ ct.add(xrHands,'rotKd',0,.5,.01).name('Rotation Kd');
+ ct.add(xrHands,'maxTorque',0,10,.1).name('Max torque (Nm)');
+ for(const side of ['left','right']){
+  const palm=ct.addFolder(side==='left'?'Left Palm Rotation':'Right Palm Rotation');
+  for(const axis of ['x','y','z'])palm.add(xrHands.rotationOffset[side],axis,-180,180,1).name(`${axis.toUpperCase()} offset (deg)`).listen();
+  const reset={reset:()=>Object.assign(xrHands.rotationOffset[side],{x:0,y:0,z:0})};
+  palm.add(reset,'reset').name('Reset rotation');
+  palm.close();
+ }
+ ct.add(xrHands,'contact').name('Robot contact').listen().disable();
  const d=gui.addFolder('Diagnostics');for(const key of ['rootZ','rootSpeed','targetError','inferenceMs','realPolicyHz','actionDelta','clipCount'])d.add(debugTune,key).listen().disable();
 }
 

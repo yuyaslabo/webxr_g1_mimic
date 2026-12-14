@@ -12,6 +12,11 @@ export function addXRHandsXML(xml){
 }
 const cap=(v,max)=>{const n=Math.hypot(...v);return n>max?v.map(x=>x*max/n):v;};
 const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+// Local palm-box rotation offsets, in degrees (intrinsic XYZ).
+function offsetQuaternion({x,y,z}){
+ const [a,b,c]=[x,y,z].map(v=>v*Math.PI/360);
+ return mul(mul([Math.sin(a),0,0,Math.cos(a)],[0,Math.sin(b),0,Math.cos(b)]),[0,0,Math.sin(c),Math.cos(c)]);
+}
 const conj=q=>[-q[0],-q[1],-q[2],q[3]];
 const rotate=(q,v)=>mul(mul(q,[...v,0]),conj(q)).slice(0,3);
 export function orientationError(target,current){
@@ -22,6 +27,8 @@ export function orientationError(target,current){
 export class XRPhysicsHands {
  constructor(model,data,mujoco,robotBodies){
   Object.assign(this,{model,data,mujoco,enabled:true,kp:600,kd:35,maxForce:120,rotKp:6,rotKd:.10,maxTorque:1.5,timeoutMs:150,contact:false});
+  // Keep settings independent of transient tracking and physics resets.
+  this.rotationOffset={left:{x:0,y:0,z:0},right:{x:0,y:0,z:0}};
   this.robotBodies=new Set(robotBodies);this.hands={};this.warned=false;
   for(const [i,name] of SIDES.entries()){
    const id=(kind,n)=>mujoco.mj_name2id(model,mujoco.mjtObj[kind].value,n);
@@ -40,13 +47,16 @@ export class XRPhysicsHands {
    const valid=this.enabled&&h.target&&now-h.at<=this.timeoutMs;
    if(!valid){if(h.active){this.teleport(h,h.park,[0,0,0,1]);h.active=false;moved=true;}continue;}
    const t=h.target;
-   if(!h.active){this.teleport(h,t.pos,t.quat);h.active=true;moved=true;}
+   // Post-multiply: rotate in the tracked palm's local frame, not world axes.
+   // Never modify the XR input sample (shared with grab and pointing).
+   const targetQuat=mul(t.quat,offsetQuaternion(this.rotationOffset[h.name]));
+   if(!h.active){this.teleport(h,t.pos,targetQuat);h.active=true;moved=true;}
    const p=Array.from(this.data.qpos.slice(h.qp,h.qp+3));
    const q=[this.data.qpos[h.qp+4],this.data.qpos[h.qp+5],this.data.qpos[h.qp+6],this.data.qpos[h.qp+3]];
    const v=Array.from(this.data.qvel.slice(h.qv,h.qv+3));
    const w=rotate(q,Array.from(this.data.qvel.slice(h.qv+3,h.qv+6)));
    const force=cap(t.pos.map((x,i)=>this.kp*(x-p[i])-this.kd*v[i]),this.maxForce);
-   const torque=cap(orientationError(t.quat,q).map((x,i)=>this.rotKp*x-this.rotKd*w[i]),this.maxTorque);
+   const torque=cap(orientationError(targetQuat,q).map((x,i)=>this.rotKp*x-this.rotKd*w[i]),this.maxTorque);
    this.data.xfrc_applied.set([...force,...torque],6*h.body);
   }
   // Free-joint pose changes are rare; refresh derived transforms immediately.
