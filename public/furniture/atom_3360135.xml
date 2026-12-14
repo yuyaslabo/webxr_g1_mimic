@@ -1,0 +1,14 @@
+<mujoco model="vam_atom_3360135">
+  <worldbody>
+    <body name="vam_atom_3360135" pos="10 10 10">
+      <freejoint name="root" />
+      <geom name="simplified_000" type="box" pos="0.0000000 -0.0000001 -0.3209985" quat="1.00000000 0.00000000 0.00000000 0.00000000" size="0.1647713 0.3112373 0.0185492" mass="1428.5714286" rgba="0.6 0.7 0.3 0.5" contype="1" conaffinity="1" />
+      <geom name="simplified_001" type="box" pos="0.0000944 -0.0020001 -0.0692072" quat="1.00000000 0.00000000 0.00000000 0.00000000" size="0.0695000 0.0265000 0.2703405" mass="1428.5714286" rgba="0.6 0.7 0.3 0.5" contype="1" conaffinity="1" />
+      <geom name="simplified_002" type="box" pos="0.0000944 0.1359999 -0.0692072" quat="1.00000000 0.00000000 0.00000000 0.00000000" size="0.0695000 0.0265000 0.2703405" mass="1428.5714286" rgba="0.6 0.7 0.3 0.5" contype="1" conaffinity="1" />
+      <geom name="simplified_003" type="box" pos="0.0000944 -0.1400001 -0.0692072" quat="1.00000000 0.00000000 0.00000000 0.00000000" size="0.0695000 0.0265000 0.2703405" mass="1428.5714286" rgba="0.6 0.7 0.3 0.5" contype="1" conaffinity="1" />
+      <geom name="simplified_004" type="box" pos="0.0000944 -0.0000001 -0.0509322" quat="1.00000000 0.00000000 0.00000000 0.00000000" size="0.1615000 0.6415000 0.2886155" mass="1428.5714286" rgba="0.6 0.7 0.3 0.5" contype="1" conaffinity="1" />
+      <geom name="simplified_005" type="box" pos="0.0000944 -0.0000001 -0.0619822" quat="1.00000000 0.00000000 0.00000000 0.00000000" size="0.0995000 0.4250000 0.2775655" mass="1428.5714286" rgba="0.6 0.7 0.3 0.5" contype="1" conaffinity="1" />
+      <geom name="simplified_006" type="box" pos="0.0000944 -0.0000001 -0.1427322" quat="1.00000000 0.00000000 0.00000000 0.00000000" size="0.1615000 0.4825000 0.1968155" mass="1428.5714286" rgba="0.6 0.7 0.3 0.5" contype="1" conaffinity="1" />
+    </body>
+  </worldbody>
+</mujoco>

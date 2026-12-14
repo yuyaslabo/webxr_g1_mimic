@@ -1,0 +1,8 @@
+{
+  "udp_host": "127.0.0.1",
+  "calibration_file": "g1_vam.calibration.json",
+  "vam_leg_scale": 1.45,
+  "vam_contact_height_enabled": true,
+  "vam_height_tau": 0.4,
+  "vam_height_support_force": 20.0
+}

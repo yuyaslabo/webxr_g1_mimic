@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+const pd = JSON.parse(fs.readFileSync(new URL('../public/joint_pd.json', import.meta.url),'utf8'));
+assert.match(main, /const ARM_KD_SCALE = 1\.5;/);
+assert.match(main, /const ARM_JOINT_RE = \/\^\(\?:left\|right\)_\(\?:shoulder\|elbow\|wrist\)_\//);
+assert.match(main, /const kd=drivesEnabled\?p\.kd\*debugTune\.kd\*\(ARM_JOINT_RE\.test\(d\.name\)\?ARM_KD_SCALE:1\):0;/);
+const arm = Object.keys(pd).filter(n=>/^(?:left|right)_(?:shoulder|elbow|wrist)_/.test(n));
+assert.equal(arm.length,14);
+assert.equal(Object.keys(pd).length-arm.length,15);
+console.log('PASS: 14 arm joints only, global Kd unchanged');

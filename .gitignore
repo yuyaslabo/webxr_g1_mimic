@@ -1,0 +1,12 @@
+# Generated runtime / build files
+node_modules/
+dist/
+public/ort/
+public/mujoco/
+
+# Logs
+*.log
+
+# OS generated files
+.DS_Store
+Thumbs.db

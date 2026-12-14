@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict';
+import {HMDTargetController,SafeTargetPlanner} from '../src/target_navigation.js';
+import {FurnitureAsset,FurnitureScene} from '../src/furniture_assets.js';
+import {FurnitureController} from '../src/furniture_controller.js';
+import {VRDirectGrab} from '../src/vr_direct_grab.js';
+
+const almost=(a,b,e=1e-5)=>assert(Math.abs(a-b)<e,`expected ${a} ~= ${b}`);
+const hmd=new HMDTargetController();
+const pi2=[0,0,Math.sin(Math.PI/4),Math.cos(Math.PI/4)];
+let p=hmd.update([2,3],pi2,[0,0,.8],false);almost(p[0],2);almost(p[1],3.5);
+// Movement towards +x at 0.6 m/s changes the target to the agent-facing side.
+for(let i=1;i<=25;i++)p=hmd.update([2+i*.02,3],pi2,[0,0,.8],false);
+assert(hmd.moving,'HMD hysteresis should enable on sustained movement');
+almost(Math.hypot(p[0]-2.5,p[1]-3),.5);
+assert(p[0]<2.5,'moving placement faces agent rather than HMD heading');
+for(let i=0;i<25;i++)p=hmd.update([2.5,3],pi2,[0,0,.8],false);
+assert(!hmd.moving,'HMD stops, hysteresis disables');
+almost(p[0],2.5);almost(p[1],3.5);
+assert.equal(hmd.update([2.5,3],pi2,[0,0,.8],true),null,'frozen state retains old target');
+const q180=[0,0,1,0];
+p=hmd.update([2.5,3],q180,[0,0,.8],false);
+almost(p[0],2.0);almost(p[1],3);
+
+const makeAsset=id=>new FurnitureAsset(id,[{pos:[0,0,.25],half:[.5,.5,.25],quat:[0,0,0,1]}]);
+const ida=2167911,idb=6060174;
+const fs=new FurnitureScene(new Map([[ida,makeAsset(ida)],[idb,makeAsset(idb)]]));
+fs.active.set(ida,{pos:[0,0,0],quat:[0,0,0,1]});
+fs.active.set(idb,{pos:[3,0,0],quat:[0,0,0,1]});
+const nav=new SafeTargetPlanner(fs);
+const clear=nav.resolve([-2,2,.8],[-1.4,2],null);
+almost(clear[0],-1.4);almost(clear[1],2);
+const blocked=nav.resolve([-1.4,0,.8],[1.4,0],null);
+assert(fs.outsideClearance(ida,blocked,.2),'safe target never overlaps first furniture');
+assert(fs.outsideClearance(idb,blocked,.2),'safe target never overlaps second furniture');
+assert(nav.routeFree([-1.4,0],blocked),'green target follows collision-free line from agent');
+
+const fc=new FurnitureController(fs);
+fc.stage='active';fc.id=ida;fc.locked=null;
+fc.pair=[[0,0,.75],[0,0,1.2]];fc.lastRoot=[0,0,.8];
+const hit=fc.enterPointed([1,0,.8],[1,0,-.05]);
+assert.equal(hit,true,'other furniture can be pointed to during active furniture');
+assert.equal(fc.stage,'exit','old furniture must EXIT before new entry');
+assert.equal(fc.id,ida);assert.equal(fc.locked,idb);
+assert(fc.status().includes('EXIT -> 6060174'));
+assert.equal(fc.update([0,0,.8],0,1000,[1,0,.8]),true,'not escaped; old furniture policy must remain');
+assert.equal(fc.stage,'exit');
+assert.equal(fc.update([1.2,0,.8],0,1050,[1,0,.8]),false,'outside old and target; allow walking/recovery');
+assert.equal(fc.stage,'pending');assert.equal(fc.locked,idb);
+assert.equal(fc.id,null);
+assert.equal(fc.update([1.2,0,.8],0,1100,[1,0,.8]),false);
+assert.equal(fc.walkingOverride,null,'Newton keeps frozen BASIC target/player direction while pending');
+assert.equal(fc.stage,'pending');
+fc.update([2.2,0,.8],Math.PI,1150,[1,0,.8]);
+assert(['turn','approach','active'].includes(fc.stage),'new furniture starts approach once near');
+assert.equal(fc.id,idb);
+
+const grab=new VRDirectGrab();
+assert.equal(grab.kp,600);
+assert.equal(grab.maxForce,500);
+console.log('PASS: HMD stationary forward 0.5m, moving hysteresis, obstacle-safe green target, queued cross-furniture exit/entry, grab defaults.');
